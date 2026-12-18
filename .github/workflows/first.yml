@@ -6,26 +6,14 @@ on:
   pull_request:
     branches: [main]
 
+# Ensures only one run executes at a time per branch (strictly sequential)
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  # 1. Code Quality / Linting
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-  # 2. Build React App (runs only after 'lint' succeeds)
+  # Step 1: Build React App
   build:
-    needs: lint
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -49,7 +37,7 @@ jobs:
           name: react-dist
           path: dist/
 
-  # 3. Security Audit (runs only after 'build' succeeds)
+  # Step 2: Security Audit (waits for 'build')
   security-audit:
     needs: build
     runs-on: ubuntu-latest
@@ -60,10 +48,9 @@ jobs:
       - name: Run npm audit
         run: npm audit --audit-level=high
 
-  # 4. Deploy (runs only after 'security-audit' succeeds, and only on push to main)
+  # Step 3: Deploy (waits for 'security-audit')
   deploy:
     needs: security-audit
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Download build artifact
@@ -76,4 +63,3 @@ jobs:
         run: |
           echo "Deploying dist/ contents..."
           ls -la dist/
-          # Replace with your actual deploy command (e.g., aws s3 sync dist/ s3://your-bucket)
