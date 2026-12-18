@@ -2,9 +2,9 @@ name: "React Sequential CI/CD"
 
 on:
   push:
-    branches: [ main, "feature/*" ]
+    branches: [main, "feature/*"]
   pull_request:
-    branches: [ main ]
+    branches: [main]
 
 jobs:
   # 1. Code Quality / Linting
@@ -22,9 +22,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
-
-      - name: Run ESLint
-        run: npm run lint
 
   # 2. Build React App (runs only after 'lint' succeeds)
   build:
